@@ -81,13 +81,21 @@ class SnsNotifier:
         self._topic_arn = topic_arn
 
     def publish(self, alert: Alert) -> None:
-        subject = f"[IPS Wi-Fi] {alert.rule} {alert.device_id}"[:100]
+        rule_label = {
+            "device_connected": "Dispositivo Conectado",
+            "zone_entered": "Cambio de Zona",
+            "offline": "Dispositivo Desconectado",
+            "low_confidence": "Baja Confianza",
+            "unauthorized_zone": "Zona No Autorizada",
+        }.get(alert.rule, alert.rule)
+        subject = f"[IPS Alerta] {rule_label}: {alert.device_id}"[:100]
         self._client.publish(
             TopicArn=self._topic_arn,
             Subject=subject,
             Message=json.dumps(
                 alert.to_dict(),
                 ensure_ascii=False,
+                indent=2,
                 sort_keys=True,
             ),
         )

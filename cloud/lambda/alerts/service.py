@@ -11,6 +11,8 @@ from typing import Any, Protocol
 
 LOGGER = logging.getLogger(__name__)
 
+DEVICE_CONNECTED = "device_connected"
+ZONE_ENTERED = "zone_entered"
 LOW_CONFIDENCE = "low_confidence"
 UNAUTHORIZED_ZONE = "unauthorized_zone"
 OFFLINE = "offline"
@@ -24,6 +26,11 @@ class AlertConfig:
     allowed_zones: frozenset[str] = frozenset({"interior"})
     cooldown_seconds: int = 300
     offline_threshold_seconds: int = 600
+    notify_on_connect: bool = False
+    notify_on_zone_entered: bool = False
+    notify_on_low_confidence: bool = True
+    notify_on_unauthorized_zone: bool = True
+    monitored_zones: frozenset[str] | None = None
 
     def __post_init__(self) -> None:
         if isinstance(self.confidence_threshold, bool):
@@ -42,6 +49,15 @@ class AlertConfig:
             if str(zone).strip()
         )
         object.__setattr__(self, "allowed_zones", normalized)
+
+        if self.monitored_zones is not None:
+            m_zones = self.monitored_zones
+            if isinstance(m_zones, str):
+                m_zones = [m_zones]
+            normalized_m = frozenset(
+                str(z).strip().lower() for z in m_zones if str(z).strip()
+            )
+            object.__setattr__(self, "monitored_zones", normalized_m)
 
         for name in ("cooldown_seconds", "offline_threshold_seconds"):
             value = getattr(self, name)
@@ -72,6 +88,9 @@ class Alert:
 
     @property
     def key(self) -> str:
+        if self.rule == ZONE_ENTERED and self.zone:
+            normalized_zone = self.zone.strip().lower()
+            return f"{self.device_id}#{self.rule}#{normalized_zone}"
         return f"{self.device_id}#{self.rule}"
 
     def to_dict(self) -> dict[str, Any]:
@@ -208,7 +227,48 @@ def evaluate_window(
     )
 
     alerts: list[Alert] = []
-    if confidence < settings.confidence_threshold:
+    zone_key = (zone or "").strip().lower()
+
+    if settings.notify_on_connect:
+        alerts.append(
+            Alert(
+                rule=DEVICE_CONNECTED,
+                device_id=device_id,
+                window_id=window_id,
+                room=room,
+                point=point,
+                zone=zone,
+                confidence=confidence,
+                detected_at=detected_at,
+                message=(
+                    f"Dispositivo conectado: '{device_id}' activo en "
+                    f"sala {room or 'desconocida'} punto {point if point is not None else '?'} "
+                    f"(zona '{zone or 'desconocida'}', confianza {confidence:.2f})."
+                ),
+            )
+        )
+
+    if settings.notify_on_zone_entered and zone_key:
+        if settings.monitored_zones is None or zone_key in settings.monitored_zones:
+            alerts.append(
+                Alert(
+                    rule=ZONE_ENTERED,
+                    device_id=device_id,
+                    window_id=window_id,
+                    room=room,
+                    point=point,
+                    zone=zone,
+                    confidence=confidence,
+                    detected_at=detected_at,
+                    message=(
+                        f"Dispositivo '{device_id}' ingresó a la zona '{zone}' "
+                        f"(sala {room or '?'}, punto {point if point is not None else '?'}, "
+                        f"confianza {confidence:.2f})."
+                    ),
+                )
+            )
+
+    if settings.notify_on_low_confidence and confidence < settings.confidence_threshold:
         alerts.append(
             Alert(
                 rule=LOW_CONFIDENCE,
@@ -227,8 +287,7 @@ def evaluate_window(
             )
         )
 
-    zone_key = (zone or "").strip().lower()
-    if zone_key not in settings.allowed_zones:
+    if settings.notify_on_unauthorized_zone and zone_key not in settings.allowed_zones:
         alerts.append(
             Alert(
                 rule=UNAUTHORIZED_ZONE,

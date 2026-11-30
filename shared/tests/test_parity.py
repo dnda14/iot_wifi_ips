@@ -46,7 +46,10 @@ class LegacyParityTests(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls) -> None:
-        cls.tempdir.cleanup()
+        try:
+            cls.tempdir.cleanup()
+        except OSError:
+            pass
 
     @staticmethod
     def signals_for(row: dict) -> dict[str, float]:

@@ -6,8 +6,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lambda"))
 
 from alerts.service import (
+    DEVICE_CONNECTED,
     LOW_CONFIDENCE,
     UNAUTHORIZED_ZONE,
+    ZONE_ENTERED,
     AlertConfig,
     AlertService,
     evaluate_window,
@@ -147,6 +149,24 @@ class AlertEvaluationTest(unittest.TestCase):
 
         self.assertEqual(evaluate_window(value), [])
 
+    def test_device_connected_alert(self):
+        config = AlertConfig(notify_on_connect=True, notify_on_low_confidence=False, notify_on_unauthorized_zone=False)
+        alerts = evaluate_window(window(), config=config)
+
+        self.assertEqual(len(alerts), 1)
+        self.assertEqual(alerts[0].rule, DEVICE_CONNECTED)
+        self.assertEqual(alerts[0].key, "device-1#device_connected")
+        self.assertIn("conectado", alerts[0].message)
+
+    def test_zone_entered_alert(self):
+        config = AlertConfig(notify_on_zone_entered=True, notify_on_low_confidence=False, notify_on_unauthorized_zone=False)
+        alerts = evaluate_window(window(), config=config)
+
+        self.assertEqual(len(alerts), 1)
+        self.assertEqual(alerts[0].rule, ZONE_ENTERED)
+        self.assertEqual(alerts[0].key, "device-1#zone_entered#interior")
+        self.assertIn("ingresó a la zona 'interior'", alerts[0].message)
+
 
 class AlertServiceTest(unittest.TestCase):
     def setUp(self):
@@ -263,6 +283,60 @@ class AlertServiceTest(unittest.TestCase):
         result = self.service.handle_stream({})
 
         self.assertTrue(result.errors)
+
+    def test_stream_publishes_device_connected_and_cooldown(self):
+        service = AlertService(
+            self.store,
+            self.notifier,
+            AlertConfig(
+                notify_on_connect=True,
+                notify_on_low_confidence=False,
+                notify_on_unauthorized_zone=False,
+                cooldown_seconds=300,
+            ),
+            clock=lambda: self.now,
+        )
+        val = window()
+        event = {
+            "Records": [
+                record(val, sequence="1"),
+                record(val, sequence="2"),
+            ]
+        }
+        result = service.handle_stream(event)
+        self.assertEqual(result.published, 1)
+        self.assertEqual(result.skipped, 1)
+        self.assertEqual(self.notifier.published[0].rule, DEVICE_CONNECTED)
+        self.assertIn("device-1#device_connected", self.store.claimed)
+
+    def test_stream_publishes_zone_transition(self):
+        service = AlertService(
+            self.store,
+            self.notifier,
+            AlertConfig(
+                notify_on_zone_entered=True,
+                notify_on_low_confidence=False,
+                notify_on_unauthorized_zone=False,
+                cooldown_seconds=300,
+            ),
+            clock=lambda: self.now,
+        )
+        val1 = window()
+        val1["prediction"]["zone"] = "interior"
+        val2 = window()
+        val2["prediction"]["zone"] = "laboratorio"
+        event = {
+            "Records": [
+                record(val1, sequence="1"),
+                record(val2, sequence="2"),
+            ]
+        }
+        result = service.handle_stream(event)
+        self.assertEqual(result.published, 2)
+        rules = [alert.rule for alert in self.notifier.published]
+        self.assertEqual(rules, [ZONE_ENTERED, ZONE_ENTERED])
+        self.assertIn("device-1#zone_entered#interior", self.store.claimed)
+        self.assertIn("device-1#zone_entered#laboratorio", self.store.claimed)
 
 
 if __name__ == "__main__":

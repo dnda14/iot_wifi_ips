@@ -21,6 +21,17 @@ def _allowed_zones() -> frozenset[str]:
     )
 
 
+def _monitored_zones() -> frozenset[str] | None:
+    raw = os.environ.get("ALERT_MONITORED_ZONES", "").strip()
+    if not raw:
+        return None
+    return frozenset(
+        item.strip().lower()
+        for item in raw.split(",")
+        if item.strip()
+    )
+
+
 def _build_service() -> AlertService:
     resource = boto3.resource("dynamodb")
     alert_table = resource.Table(os.environ["ALERT_STATE_TABLE"])
@@ -36,6 +47,19 @@ def _build_service() -> AlertService:
         offline_threshold_seconds=int(
             os.environ.get("OFFLINE_THRESHOLD_SECONDS", "600")
         ),
+        notify_on_connect=os.environ.get(
+            "ALERT_NOTIFY_CONNECT", "true"
+        ).lower() in {"1", "true", "yes"},
+        notify_on_zone_entered=os.environ.get(
+            "ALERT_NOTIFY_ZONE", "true"
+        ).lower() in {"1", "true", "yes"},
+        notify_on_low_confidence=os.environ.get(
+            "ALERT_NOTIFY_LOW_CONFIDENCE", "false"
+        ).lower() in {"1", "true", "yes"},
+        notify_on_unauthorized_zone=os.environ.get(
+            "ALERT_NOTIFY_UNAUTHORIZED", "false"
+        ).lower() in {"1", "true", "yes"},
+        monitored_zones=_monitored_zones(),
     )
     notifier = SnsNotifier(
         boto3.client("sns"),
