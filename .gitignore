@@ -36,3 +36,13 @@ Thumbs.db
 # REGLAS PARA OTROS CÓDIGOS (Agrega aquí lo que necesites más adelante)
 # ====================================================================
 # Ejemplo: si agregas un backend en Node, pondrías node_modules/ aquí
+
+# ====================================================================
+# REGLAS PARA PYTHON (shared, fog, scripts)
+# ====================================================================
+**/__pycache__/
+**/*.py[cod]
+**/.pytest_cache/
+**/.mypy_cache/
+**/.ruff_cache/
+**/.venv/

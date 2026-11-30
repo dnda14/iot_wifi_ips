@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IPS Wi-Fi | Dashboard</title>
+<style>
+  :root { color-scheme: light; --ink: #1b2a42; --sub: #64748b; --line: #dce5f0; --bg: #f5f7fb; --accent: #155dcc; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, Segoe UI, Arial, sans-serif; background: var(--bg); color: var(--ink); }
+  header { background: #142f53; color: #fff; padding: 28px 24px; }
+  header h1 { margin: 0; font-size: 24px; letter-spacing: -.02em; }
+  header p { margin: 6px 0 0; color: #c1d5ee; }
+  main { max-width: 900px; margin: 28px auto; padding: 0 20px 40px; }
+  .panel { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 22px; box-shadow: 0 4px 14px #142b4f0a; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 16px; }
+  input { flex: 1 1 320px; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; }
+  button { padding: 10px 16px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  #result { margin-top: 16px; padding: 12px 14px; border-radius: 8px; background: #f1f5fb; color: var(--sub); white-space: pre-wrap; }
+  #result.ok { background: #e5f6ed; color: #167047; }
+  #result.bad { background: #fdecec; color: #a83232; }
+  code { background: #eef2f7; padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>IPS Wi-Fi | Dashboard</h1>
+  <p>Stack mínimo serverless desplegado con Terraform. El dashboard completo se conecta en la Fase 4.</p>
+</header>
+<main>
+  <section class="panel">
+    <h2>Verificación del API</h2>
+    <p>Pega la URL base del API (salida <code>api_base_url</code> de Terraform) o pásala como <code>?api=...</code>.</p>
+    <div class="row">
+      <input id="api" placeholder="https://xxxxxxxxxx.execute-api.us-east-1.amazonaws.com">
+      <button id="check" type="button">Probar /health</button>
+    </div>
+    <div id="result">Sin verificar.</div>
+  </section>
+</main>
+<script>
+  const input = document.getElementById('api');
+  const result = document.getElementById('result');
+  const params = new URLSearchParams(location.search);
+  if (params.get('api')) input.value = params.get('api');
+
+  async function check() {
+    const base = input.value.trim().replace(/\/+$/, '');
+    if (!base) {
+      result.className = 'bad';
+      result.textContent = 'Escribe la URL base del API.';
+      return;
+    }
+    result.className = '';
+    result.textContent = 'Consultando...';
+    try {
+      const response = await fetch(base + '/health', { cache: 'no-store' });
+      const data = await response.json();
+      result.className = response.ok ? 'ok' : 'bad';
+      result.textContent = JSON.stringify(data, null, 2);
+    } catch (error) {
+      result.className = 'bad';
+      result.textContent = 'Error: ' + error.message;
+    }
+  }
+
+  document.getElementById('check').addEventListener('click', check);
+  if (input.value) check();
+</script>
+</body>
+</html>

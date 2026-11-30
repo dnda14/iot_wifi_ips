@@ -1,0 +1,13 @@
+aws_region              = "us-east-1"
+aws_profile             = "vocareum"
+project_name            = "iot-wifi-ips"
+environment             = "dev"
+lab_role_name           = "LabRole"
+fingerprint_version     = "v1"
+enable_public_dashboard = true
+alert_email             = ""
+alert_confidence_threshold = 0.5
+alert_allowed_zones     = ["interior"]
+alert_cooldown_seconds  = 300
+offline_threshold_seconds = 600
+offline_schedule        = "rate(5 minutes)"
