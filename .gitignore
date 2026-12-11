@@ -1,0 +1,38 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Android y Gradle
+.gradle/
+.idea/
+**/build/
+local.properties
+*.iml
+*.apk
+*.aab
+
+# Seguridad
+.env
+.env.*
+*.pem
+*.key
+*.jks
+*.keystore
+*.p12
+secrets.json
+
+# Bases de datos locales
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+
+# Archivos temporales
+*.log
+*.tmp
+.DS_Store
+Thumbs.db

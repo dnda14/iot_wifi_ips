@@ -1,0 +1,31 @@
+{
+    "arleen": {
+        "brand": "samsung",
+        "model": "SM-A146M",
+        "android": 15
+    },
+    "sebastian": {
+        "brand": "xiaomi",
+        "model": "23129RA5FL",
+        "android": 15,
+        "soc": "Snapdragon 685",
+        "ram": 8
+    },
+    "cristhian": {
+        "brand": "google",
+        "model": "Pixel 8",
+        "android": 17
+    },
+    "jazmin": {
+        "brand": "samsung",
+        "model": "SM-A356E/DS",
+        "android": 14
+    },
+    "wilson": {
+        "brand": "xiaomi",
+        "model": "2409BRN2CL",
+        "android": 16,
+        "soc": "Helio G81-Ultra",
+        "ram": 4
+    }
+}
